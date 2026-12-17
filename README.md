@@ -1,6 +1,10 @@
-# ai-porter
+<div align="center">
+  <img src="assets/logo.svg" alt="ai-porter" width="220">
+  <h1>ai-porter</h1>
+  <p>扫描、打包并无损迁移 macOS / Windows（原生与 WSL2）上的 <strong>AI 工作环境配置</strong></p>
+</div>
 
-扫描、打包并无损迁移 macOS / Windows（原生与 WSL2）上的 **AI 工作环境配置**：全局 Agent 规范与 Skills、MCP Servers、网关/代理/隧道配置、运行时依赖清单。
+覆盖四类资产：全局 Agent 规范与 Skills、MCP Servers、网关/代理/隧道配置、运行时依赖清单。
 
 只打包配置与声明式清单，**不打包**模型权重、`node_modules`、编辑器扩展目录与会话缓存。
 

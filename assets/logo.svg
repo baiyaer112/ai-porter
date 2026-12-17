@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ai-porter 小鳄鱼">
+  <title>ai-porter</title>
+  <g transform="translate(-20 -72)">
+  <!-- 地面阴影 -->
+  <ellipse cx="256" cy="456" rx="168" ry="14" fill="#000" opacity="0.12"/>
+
+  <!-- 尾巴 -->
+  <path d="M200 310 C150 300 95 275 55 205 C40 270 80 345 165 362 Z"
+        fill="#58B368" stroke="#1B4D2E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M138 287 L162 298 L158 270 Z" fill="#3F9A52" stroke="#1B4D2E" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M96 256 L120 274 L116 246 Z" fill="#3F9A52" stroke="#1B4D2E" stroke-width="6" stroke-linejoin="round"/>
+
+  <!-- 腿 -->
+  <rect x="168" y="358" width="46" height="84" rx="20" fill="#58B368" stroke="#1B4D2E" stroke-width="8"/>
+  <rect x="298" y="358" width="46" height="84" rx="20" fill="#58B368" stroke="#1B4D2E" stroke-width="8"/>
+  <path d="M183 440 L183 426 M199 440 L199 426 M313 440 L313 426 M329 440 L329 426"
+        stroke="#1B4D2E" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- 身体 -->
+  <ellipse cx="255" cy="330" rx="120" ry="64" fill="#58B368"/>
+  <ellipse cx="255" cy="352" rx="100" ry="36" fill="#BFE3A5"/>
+  <ellipse cx="255" cy="330" rx="120" ry="64" fill="none" stroke="#1B4D2E" stroke-width="8"/>
+
+  <!-- 背带与包裹 -->
+  <path d="M250 270 C244 310 244 350 252 386" fill="none" stroke="#8A5A2B" stroke-width="10" stroke-linecap="round"/>
+  <rect x="200" y="196" width="100" height="76" rx="10" fill="#D09A5B" stroke="#7A4A1E" stroke-width="8"/>
+  <rect x="242" y="196" width="16" height="76" fill="#8A5A2B"/>
+  <rect x="200" y="196" width="100" height="76" rx="10" fill="none" stroke="#7A4A1E" stroke-width="8"/>
+  <rect x="210" y="210" width="26" height="24" rx="4" fill="#FFF8E7"/>
+  <text x="223" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16"
+        font-weight="700" text-anchor="middle" fill="#7A4A1E">{}</text>
+
+  <!-- 头与吻部（一体路径） -->
+  <path d="M296 262 C296 205 340 184 392 190 L452 200 C492 204 512 226 510 252 C508 282 486 296 452 298 L392 304 C372 330 320 338 300 312 Z"
+        fill="#58B368" stroke="#1B4D2E" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- 嘴与牙齿 -->
+  <path d="M398 268 L506 262" stroke="#1B4D2E" stroke-width="7" stroke-linecap="round"/>
+  <path d="M410 267 L420 284 L430 268 L440 284 L450 268 L460 283 L470 266 Z"
+        fill="#FFFFFF" stroke="#1B4D2E" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- 鼻孔 -->
+  <circle cx="486" cy="224" r="7" fill="#1B4D2E"/>
+
+  <!-- 眼睛 -->
+  <circle cx="372" cy="226" r="22" fill="#FFFFFF" stroke="#1B4D2E" stroke-width="6"/>
+  <circle cx="380" cy="230" r="10" fill="#1B2A20"/>
+  <circle cx="384" cy="225" r="3.5" fill="#FFFFFF"/>
+
+  <!-- 腮红 -->
+  <ellipse cx="338" cy="268" rx="14" ry="8" fill="#F28B82" opacity="0.55"/>
+  </g>
+</svg>
