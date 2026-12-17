@@ -67,24 +67,32 @@ class PathContext:
         return sorted(pairs, key=lambda kv: -len(kv[1]))
 
 
-def build_context(platform: str | None = None) -> PathContext:
+def build_context(platform: str | None = None, home: Path | str | None = None) -> PathContext:
+    """构建路径上下文。
+
+    home 优先级：显式参数 > 环境变量 AI_PORTER_HOME > Path.home()。
+    显式覆盖用于测试沙箱与 Windows 对齐（Windows 下 Path.home() 只看 USERPROFILE）。
+    """
     plat = platform or current_platform()
-    home = Path.home()
-    ctx = PathContext(platform=plat, home=home, user=os.environ.get("USER") or home.name)
+    if home is None:
+        home = os.environ.get("AI_PORTER_HOME") or None
+    home_path = Path(home).expanduser() if home else Path.home()
+    ctx = PathContext(platform=plat, home=home_path,
+                      user=os.environ.get("USER") or home_path.name)
     if plat == "mac":
-        ctx.app_support = home / "Library" / "Application Support"
-        ctx.xdg_config = home / ".config"
+        ctx.app_support = home_path / "Library" / "Application Support"
+        ctx.xdg_config = home_path / ".config"
         for cand in ("/opt/homebrew", "/usr/local"):
             if Path(cand, "bin", "brew").exists():
                 ctx.brew_prefix = Path(cand)
                 break
     elif plat == "windows":
-        ctx.appdata = Path(os.environ.get("APPDATA", home / "AppData" / "Roaming"))
-        ctx.localappdata = Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local"))
+        ctx.appdata = Path(os.environ.get("APPDATA", home_path / "AppData" / "Roaming"))
+        ctx.localappdata = Path(os.environ.get("LOCALAPPDATA", home_path / "AppData" / "Local"))
         ctx.programdata = Path(os.environ.get("PROGRAMDATA", "C:/ProgramData"))
         ctx.xdg_config = ctx.appdata
     else:  # wsl
-        ctx.xdg_config = home / ".config"
+        ctx.xdg_config = home_path / ".config"
         win_home = Path("/mnt/c/Users") / ctx.user
         if win_home.exists():
             ctx.appdata = win_home / "AppData" / "Roaming"

@@ -31,6 +31,16 @@ BLOCKED_NAMES = re.compile(
     r"(?i)(^|/)(\.env(\..*)?|.*secrets?.*\.(txt|json|ya?ml)|id_(rsa|ed25519)|.*\.(pem|key|p12|aip|bundle))$")
 PLACEHOLDER_RE = re.compile(r"^(\$\{.*\}|\{\{.*\}\}|<.*>|%.*%|\$[A-Za-z_][A-Za-z0-9_]*)$")
 
+# 测试夹具必须使用「格式真实、值无效」的假密钥，因此允许显式豁免：
+# 仅限 tests/ 与 scripts/ 下的文件，且文件内必须带下面这行标记（便于 code review 审计）。
+ALLOW_MARKER = "ai-porter-secret-guard: allow-fixture"
+ALLOW_DIRS = ("tests/", "scripts/")
+
+
+def is_exempt(name: str, text: str) -> bool:
+    normalized = name.replace("\\", "/")
+    return normalized.startswith(ALLOW_DIRS) and ALLOW_MARKER in text
+
 
 def is_placeholder(value: str) -> bool:
     v = value.strip().strip("\"'")
@@ -54,6 +64,7 @@ def staged_files() -> list[str]:
 def main() -> int:
     files = sys.argv[1:] or staged_files()
     problems: list[tuple[str, str]] = []
+    exempt: list[str] = []
     for name in files:
         if BLOCKED_NAMES.search(name):
             problems.append((name, "文件名命中敏感模式"))
@@ -64,13 +75,17 @@ def main() -> int:
             text = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
+        if is_exempt(name, text):
+            exempt.append(name)
+            continue
         for kind, pat in PATTERNS:
             hit = next((m.group(0) for m in pat.finditer(text) if not is_placeholder(m.group(0))), None)
             if hit:
                 problems.append((name, f"{kind}: {mask(hit)}"))
 
     if not problems:
-        print(f"secret-guard: {len(files)} 个文件通过检查")
+        print(f"secret-guard: {len(files)} 个文件通过检查"
+              + (f"（其中 {len(exempt)} 个测试夹具文件已显式豁免）" if exempt else ""))
         return 0
     print("secret-guard: 检测到疑似敏感内容，已阻止提交：", file=sys.stderr)
     for name, reason in problems:

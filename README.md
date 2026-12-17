@@ -19,7 +19,12 @@ ai-porter scan --secrets --files        # 额外统计密钥命中数、列出�
 
 ai-porter export -o bundle.aip                      # 默认 redact：脱敏，可安全入库
 ai-porter export -o bundle.aip --mode vault         # 加密保险箱，交互输入口令
+
+ai-porter verify bundle.aip                          # 校验完整性 + 明文密钥/源机器路径残留
+ai-porter verify bundle.aip --password "…"           # vault 模式顺带验证保险箱可解密
 ```
+
+所有子命令都支持 `--home <目录>`（或环境变量 `AI_PORTER_HOME`）覆盖 HOME，用于隔离测试；`--category` / `--adapter` 支持重复传参或逗号分隔。
 
 `export` 产出 zip 包 `bundle.aip`：
 
@@ -85,6 +90,24 @@ entries:
 - `kind: shell_block` 只提取标记块与匹配到的变量行，绝不整文件覆盖目标机 rc
 - `kind: command` 只导出清单（如 `brew list --formula`），导入时按 `restore` 模板重放
 
+## 测试
+
+```bash
+uv pip install -e ".[dev]"
+.venv/bin/python -m pytest -q            # 安全红线 + verify 行为测试
+
+# 合成 AI 环境（隔离沙箱，密钥全为「格式真实、值无效」的假值）
+python3 scripts/make_fixture_home.py --root /tmp/aip-lab/home
+.venv/bin/ai-porter scan   --home /tmp/aip-lab/home -c agent,mcp,gateway
+.venv/bin/ai-porter export -o /tmp/aip-lab/fixture.aip --home /tmp/aip-lab/home -c agent,mcp,gateway --force
+.venv/bin/ai-porter verify /tmp/aip-lab/fixture.aip
+```
+
+- fixture 覆盖：JSON/JSONC/TOML/YAML、绝对路径写在**键**里、shell 标记块、SSH Host 块、launchd plist、超限文件、二进制、文档里的示例值、`merge: manual` 的凭据
+- `tests/test_security_redlines.py`：bundle 内不得出现任何植入密钥、不得残留源机器路径、凭据类条目永不入包、导出过程只读、提交闸门有效
+- runtime 类适配器会调用真实系统命令（brew/npm/uv…），测试时用 `-c agent,mcp,gateway` 排除
+- Windows 下 `Path.home()` 只看 `USERPROFILE`，必须用 `--home` 才能隔离
+
 ## 只读探针
 
 `scripts/probe_scan.py` 是不依赖本包的独立脚本（纯标准库），用于快速摸底：
@@ -98,5 +121,6 @@ python3 scripts/probe_scan.py --secrets-out        # 敏感数据明文清单 �
 ## 路线图
 
 - [x] Phase 1：Adapter 注册表、密钥扫描器、`scan`、`export`（redact / vault）
+- [x] 测试底座：`verify` 校验、`--home` 隔离、合成 fixture 沙箱、A 组安全红线用例
 - [ ] Phase 2：跨平台路径映射、JSON 深度合并、`plan` / `import` / `rollback`、`MIGRATION_MANUAL.md`
-- [ ] Phase 3：pytest 单元测试与完整文档
+- [ ] Phase 3：补齐单元测试（合并、映射、回滚）与完整文档

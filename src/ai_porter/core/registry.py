@@ -12,6 +12,12 @@ BUILTIN_DIR = Path(__file__).resolve().parent.parent / "adapters"
 USER_DIR = Path.home() / ".ai-porter" / "adapters"
 
 
+def _expand(values: list[str] | None) -> list[str]:
+    if not values:
+        return []
+    return [part.strip() for value in values for part in value.split(",") if part.strip()]
+
+
 class Registry:
     def __init__(self, adapters: list[Adapter], errors: list[str]) -> None:
         self.adapters = adapters
@@ -42,9 +48,12 @@ class Registry:
         return next((a for a in self.adapters if a.id == adapter_id), None)
 
     def select(self, categories: list[str] | None, ids: list[str] | None) -> list[Adapter]:
+        """按类别 / id 过滤；支持重复传参，也支持逗号分隔（--category agent,mcp）。"""
+        cats = _expand(categories)
+        aids = _expand(ids)
         out = self.enabled()
-        if categories:
-            out = [a for a in out if a.category in categories]
-        if ids:
-            out = [a for a in out if a.id in ids]
+        if cats:
+            out = [a for a in out if a.category in cats]
+        if aids:
+            out = [a for a in out if a.id in aids]
         return out
