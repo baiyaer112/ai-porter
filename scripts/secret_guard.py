@@ -34,12 +34,17 @@ PLACEHOLDER_RE = re.compile(r"^(\$\{.*\}|\{\{.*\}\}|<.*>|%.*%|\$[A-Za-z_][A-Za-z
 # 测试夹具必须使用「格式真实、值无效」的假密钥，因此允许显式豁免：
 # 仅限 tests/ 与 scripts/ 下的文件，且文件内必须带下面这行标记（便于 code review 审计）。
 ALLOW_MARKER = "ai-porter-secret-guard: allow-fixture"
+ALLOW_MARKER_RE = re.compile(rf"(?m)^\s*#\s*{re.escape(ALLOW_MARKER)}\s*$")
 ALLOW_DIRS = ("tests/", "scripts/")
 
 
 def is_exempt(name: str, text: str) -> bool:
+    """豁免必须同时满足：文件在 tests/ 或 scripts/ 下，且含独立成行的标记注释。
+
+    只认注释行（而不是任意出现该字符串），避免文件靠内嵌字符串自我豁免。
+    """
     normalized = name.replace("\\", "/")
-    return normalized.startswith(ALLOW_DIRS) and ALLOW_MARKER in text
+    return normalized.startswith(ALLOW_DIRS) and bool(ALLOW_MARKER_RE.search(text))
 
 
 def is_placeholder(value: str) -> bool:
