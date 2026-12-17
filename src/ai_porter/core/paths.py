@@ -147,3 +147,12 @@ def normalize_executable(value: str, ctx: PathContext) -> str:
 
 def which(cmd: str) -> str | None:
     return shutil.which(cmd)
+
+
+def glob_root(template: str) -> str:
+    """把 glob 模板还原成根目录模板（未渲染），如 ${HOME}/.ssh/id_* -> ${HOME}/.ssh。"""
+    idx = min([i for i, ch in enumerate(template) if ch in "*?["] or [len(template)])
+    head = template[:idx]
+    if head.endswith("/"):
+        return head.rstrip("/") or "/"
+    return head.rsplit("/", 1)[0] or "/"

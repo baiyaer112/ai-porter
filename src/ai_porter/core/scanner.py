@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ai_porter.core.models import Adapter, Entry
-from ai_porter.core.paths import PathContext, render
+from ai_porter.core.paths import PathContext, glob_root, render
 
 DEFAULT_SKIP_DIRS = {
     "node_modules", ".git", ".venv", "venv", "__pycache__", ".cache", "Caches",
@@ -28,6 +28,8 @@ class ScannedFile:
     size: int
     mode: int
     mtime: float
+    template: str = ""      # 产出该文件的源路径模板（根）
+    logical: str = ""       # 逻辑相对路径（rel 去重加哈希前的原值）
 
     def sha256(self) -> str:
         h = hashlib.sha256()
@@ -45,6 +47,8 @@ class SyntheticPayload:
     text: str
     shell_sources: list[dict] = field(default_factory=list)
     source: str = ""
+    template: str = ""
+    logical: str = ""
 
 
 @dataclass
@@ -99,7 +103,7 @@ def _templates(obj: Adapter | Entry, platform: str) -> list[str]:
     return values
 
 
-def _add_file(se: ScannedEntry, path: Path, rel: str) -> None:
+def _add_file(se: ScannedEntry, path: Path, rel: str, template: str = "") -> None:
     try:
         st = path.stat()
     except OSError:
@@ -108,10 +112,11 @@ def _add_file(se: ScannedEntry, path: Path, rel: str) -> None:
     if st.st_size > se.entry.max_file_size:
         se.skipped.append((rel, f"超过 max_file_size（{st.st_size} B）"))
         return
-    se.files.append(ScannedFile(path, rel, st.st_size, stat.S_IMODE(st.st_mode), st.st_mtime))
+    se.files.append(ScannedFile(path, rel, st.st_size, stat.S_IMODE(st.st_mode), st.st_mtime,
+                                template=template, logical=rel))
 
 
-def _walk_dir(se: ScannedEntry, root: Path) -> None:
+def _walk_dir(se: ScannedEntry, root: Path, template: str = "") -> None:
     for dirpath, dirnames, filenames in os.walk(root, topdown=True):
         dp = Path(dirpath)
         rel_dir = "" if dp == root else dp.relative_to(root).as_posix()
@@ -127,7 +132,7 @@ def _walk_dir(se: ScannedEntry, root: Path) -> None:
         for fn in filenames:
             rel = f"{rel_dir}/{fn}" if rel_dir else fn
             if _keep(rel, se.entry):
-                _add_file(se, dp / fn, rel)
+                _add_file(se, dp / fn, rel, template)
 
 
 def _glob_base(template: str) -> str:
@@ -173,6 +178,8 @@ def _scan_shell_block(se: ScannedEntry, ctx: PathContext) -> None:
             rel=path.name,
             text=text,
             source=str(path),
+            template=template,
+            logical=path.name,
             shell_sources=[{
                 "file": str(path),
                 "start_line": picked[0][0],
@@ -200,7 +207,8 @@ def _scan_command(se: ScannedEntry) -> None:
         se.skipped.append((" ".join(spec.list), "输出为空"))
         return
     se.synthetic.append(SyntheticPayload(rel=f"{se.entry.id}.txt", text=out + "\n",
-                                         source=" ".join(spec.list)))
+                                         source=" ".join(spec.list),
+                                         logical=f"{se.entry.id}.txt"))
 
 
 def scan_entry(adapter: Adapter, entry: Entry, ctx: PathContext) -> ScannedEntry:
@@ -221,12 +229,12 @@ def scan_entry(adapter: Adapter, entry: Entry, ctx: PathContext) -> ScannedEntry
         if entry.kind == "file":
             path = Path(rendered)
             if path.is_file():
-                _add_file(se, path, path.name)
+                _add_file(se, path, path.name, template)
         elif entry.kind == "dir":
             root = Path(rendered)
             if root.is_dir():
                 se.root = se.root or root
-                _walk_dir(se, root)
+                _walk_dir(se, root, template)
         elif entry.kind == "glob":
             base = Path(_glob_base(rendered))
             for hit in sorted(globmod.glob(rendered, recursive=True)):
@@ -238,8 +246,8 @@ def scan_entry(adapter: Adapter, entry: Entry, ctx: PathContext) -> ScannedEntry
                 except ValueError:
                     rel = path.name
                 if _keep(rel, entry):
-                    _add_file(se, path, rel)
-    # 同一 entry 内 rel 重名时加短哈希，避免载荷互相覆盖
+                    _add_file(se, path, rel, glob_root(template))
+    # 同一 entry 内 rel 重名时加短哈希，避免载荷互相覆盖（logical 保留原名）
     seen: dict[str, int] = {}
     for sf in se.files:
         seen[sf.rel] = seen.get(sf.rel, 0) + 1

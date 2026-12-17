@@ -13,7 +13,7 @@ FileFormat = Literal["json", "jsonc", "toml", "yaml", "ini", "text", "plist"]
 MergeMode = Literal["deep", "keys", "replace", "skip-if-exists", "block", "manual"]
 Sensitivity = Literal["none", "low", "medium", "high"]
 SecretKind = Literal["literal", "env_value", "regex"]
-TransformKind = Literal["path", "executable", "env", "url"]
+TransformKind = Literal["path", "executable", "env", "url", "mcp_command_spec"]
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
@@ -160,6 +160,8 @@ class ManifestItem(BaseModel):
     format: FileFormat
     merge: MergeMode
     source_path: str
+    source_template: str = ""      # 产出该文件的源路径模板（根），导入侧用于匹配目标模板
+    target_rel: str = ""           # 逻辑相对路径（不含去重哈希后缀）
     bundle_path: str
     size: int
     mode: str
@@ -237,3 +239,44 @@ class Manifest(BaseModel):
     skipped: list[SkippedRecord] = Field(default_factory=list)
     stats: Stats
     integrity: dict[str, str] = Field(default_factory=dict)
+
+
+# --------------------------------------------------------------------------- #
+# 导入计划（plan）与回滚清单（rollback）
+# --------------------------------------------------------------------------- #
+
+ActionKind = Literal["CREATE", "MERGE", "REPLACE", "SKIP", "MANUAL"]
+
+
+class PlanAction(BaseModel):
+    item_id: str
+    adapter: str
+    entry: str
+    category: Category
+    kind: EntryKind
+    format: FileFormat
+    merge: MergeMode
+    action: ActionKind
+    reason: str = ""
+    source_path: str
+    target_path: str | None = None
+    target_exists: bool = False
+    warnings: list[str] = Field(default_factory=list)
+    conversions: list[TransformRecord] = Field(default_factory=list)
+    missing_secrets: list[str] = Field(default_factory=list)
+    missing_commands: list[str] = Field(default_factory=list)
+    diff: str | None = None
+
+
+class PlanResult(BaseModel):
+    bundle_id: str
+    mode: Literal["redact", "vault"]
+    source: SourceInfo
+    target_platform: str
+    home: str
+    actions: list[PlanAction] = Field(default_factory=list)
+    manual_items: list[SkippedRecord] = Field(default_factory=list)
+    unresolved_secrets: list[str] = Field(default_factory=list)
+    missing_commands: list[str] = Field(default_factory=list)
+    runtime: list[RuntimeRecord] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
