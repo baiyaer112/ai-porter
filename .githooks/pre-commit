@@ -1,0 +1,5 @@
+#!/bin/sh
+# 提交前密钥闸门；启用方式：git config core.hooksPath .githooks
+set -e
+root="$(git rev-parse --show-toplevel)"
+python3 "$root/scripts/secret_guard.py"

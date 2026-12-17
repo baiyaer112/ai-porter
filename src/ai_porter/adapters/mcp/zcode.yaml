@@ -1,0 +1,21 @@
+schema_version: 1
+id: zcode
+name: ZCode
+category: mcp
+description: 仅迁移 v2/setting.json；cli、computer-use、workspace 含运行数据与密钥，不打包
+compat:
+  mac: full
+  windows: manual
+  wsl: manual
+  notes: "setting.json 里的端点与令牌会被脱敏"
+detect:
+  mac: ["${HOME}/.zcode"]
+  windows: ["${HOME}/.zcode"]
+sensitive: high
+entries:
+  - id: settings
+    kind: file
+    mac: ["${HOME}/.zcode/v2/setting.json"]
+    windows: ["${HOME}/.zcode/v2/setting.json"]
+    format: json
+    merge: deep

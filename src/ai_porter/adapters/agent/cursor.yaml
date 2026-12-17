@@ -1,0 +1,43 @@
+schema_version: 1
+id: cursor
+name: Cursor（全局目录）
+vendor: cursor
+category: agent
+description: ~/.cursor 下的 mcp.json、rules、skills 与 CLI 配置
+compat:
+  mac: full
+  windows: partial
+  wsl: partial
+  notes: "目录结构一致；mcp.json 中的启动命令需按平台改写"
+  manual_steps:
+    - "extensions/ 不打包：新机用 cursor --install-extension 重装"
+detect:
+  mac: ["${HOME}/.cursor"]
+  windows: ["${HOME}/.cursor"]
+  commands: ["cursor"]
+sensitive: medium
+entries:
+  - id: mcp
+    kind: file
+    mac: ["${HOME}/.cursor/mcp.json"]
+    windows: ["${HOME}/.cursor/mcp.json"]
+    wsl: ["${HOME}/.cursor/mcp.json"]
+    format: json
+    merge: deep
+    sensitive: high
+    secrets:
+      - {path: "$.mcpServers.*.env.*", kind: env_value}
+    transforms:
+      - {path: "$.mcpServers.*.command", kind: executable}
+      - {path: "$.mcpServers.*.args[*]", kind: path}
+  - id: assets
+    kind: dir
+    mac: ["${HOME}/.cursor"]
+    windows: ["${HOME}/.cursor"]
+    wsl: ["${HOME}/.cursor"]
+    format: text
+    merge: deep
+    include: ["argv.json", "cli-config.json", "rules/**", "skills-cursor/**", "agents/**", "plugins/*.json"]
+    exclude: ["extensions/**", "ai-tracking/**", "**/*.log", "**/node_modules/**"]
+    transforms:
+      - {path: "$", kind: path}

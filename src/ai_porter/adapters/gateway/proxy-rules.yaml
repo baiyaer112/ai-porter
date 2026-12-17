@@ -1,0 +1,37 @@
+schema_version: 1
+id: proxy-rules
+name: 代理规则与分流配置
+category: gateway
+description: clash / mihomo / sing-box / v2ray / proxychains 等本地代理规则
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "规则文件可迁移；订阅链接与节点口令会被脱敏"
+detect:
+  mac: ["${HOME}/.config/clash", "${HOME}/.config/mihomo", "${HOME}/.config/sing-box", "${HOME}/.config/v2ray"]
+  windows: ["${APPDATA}/clash", "${APPDATA}/mihomo"]
+sensitive: high
+entries:
+  - id: rules
+    kind: dir
+    mac:
+      - "${HOME}/.config/clash"
+      - "${HOME}/.config/mihomo"
+      - "${HOME}/.config/sing-box"
+      - "${HOME}/.config/v2ray"
+    windows: ["${APPDATA}/clash", "${APPDATA}/mihomo"]
+    wsl: ["${HOME}/.config/clash", "${HOME}/.config/mihomo"]
+    format: text
+    merge: keys
+    include: ["*.yaml", "*.yml", "*.json", "*.conf"]
+    secrets:
+      - {path: "$", kind: regex, pattern: "(?i)(password|uuid|token|secret|subscription)\\s*[:=]\\s*\\S{8,}"}
+    transforms:
+      - {path: "$", kind: path}
+  - id: proxychains
+    kind: file
+    mac: ["${HOME}/.proxychains", "${HOME}/.proxychains.conf"]
+    windows: ["${HOME}/.proxychains.conf"]
+    format: text
+    merge: keys

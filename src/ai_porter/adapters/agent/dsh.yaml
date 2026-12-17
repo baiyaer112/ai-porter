@@ -1,0 +1,37 @@
+schema_version: 1
+id: dsh
+name: DeepSeek Harness (dsh)
+vendor: deepseek
+category: agent
+description: 自建 Agent 目录：全局规范、profile 同步状态
+compat:
+  mac: full
+  windows: manual
+  wsl: partial
+  notes: "运行时与插件缓存不迁移；凭据文件永不打包"
+  manual_steps:
+    - "新机重新登录 dsh 以生成 .credentials.yaml"
+detect:
+  mac: ["${HOME}/.dsh"]
+  windows: ["${HOME}/.dsh"]
+sensitive: high
+entries:
+  - id: rules
+    kind: dir
+    mac: ["${HOME}/.dsh"]
+    windows: ["${HOME}/.dsh"]
+    wsl: ["${HOME}/.dsh"]
+    format: text
+    merge: deep
+    include: ["*.md", ".cc-switch-profile-sync.json"]
+    exclude: ["**/*.bak-*", "**/node_modules/**", "**/*.log"]
+    transforms:
+      - {path: "$", kind: path}
+  - id: credentials
+    kind: glob
+    mac: ["${HOME}/.dsh/.credentials.yaml"]
+    windows: ["${HOME}/.dsh/.credentials.yaml"]
+    format: yaml
+    merge: manual
+    sensitive: high
+    notes: "凭据不迁移，新机重新登录"

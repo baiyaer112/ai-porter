@@ -1,0 +1,66 @@
+schema_version: 1
+id: claude-code
+name: Claude Code
+vendor: anthropic
+category: agent
+description: 全局 settings、skills、commands、agents、hooks 与插件清单
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "skills/commands/agents 为纯文本可无损迁移；hooks 若引用 shell 脚本需改写"
+  manual_steps:
+    - "hooks 中使用 /bin/bash、osascript 的条目在 Windows 需改为 PowerShell 或在 WSL 中运行"
+detect:
+  mac: ["${HOME}/.claude"]
+  windows: ["${HOME}/.claude"]
+  commands: ["claude"]
+sensitive: high
+entries:
+  - id: settings
+    kind: file
+    mac: ["${HOME}/.claude/settings.json"]
+    windows: ["${HOME}/.claude/settings.json"]
+    wsl: ["${HOME}/.claude/settings.json"]
+    format: json
+    merge: deep
+    secrets:
+      - {path: "$.env.*", kind: env_value}
+    transforms:
+      - {path: "$.hooks.*", kind: path}
+    notes: "env 中的中转地址与 token 会被脱敏为占位符"
+  - id: assets
+    kind: dir
+    mac: ["${HOME}/.claude"]
+    windows: ["${HOME}/.claude"]
+    wsl: ["${HOME}/.claude"]
+    format: text
+    merge: deep
+    include: ["CLAUDE.md", "skills/**", "commands/**", "agents/**", "hooks/**", "plugins/*.json"]
+    exclude:
+      - "projects/**"
+      - "history/**"
+      - "shell-snapshots/**"
+      - "statsig/**"
+      - "todos/**"
+      - "ide/**"
+      - "backups/**"
+      - "daemon/**"
+      - "jobs/**"
+      - "**/*.log"
+      - "**/*.bak-*"
+      - "**/node_modules/**"
+    transforms:
+      - {path: "$", kind: path}
+  - id: claude-json
+    kind: file
+    mac: ["${HOME}/.claude.json"]
+    windows: ["${HOME}/.claude.json"]
+    wsl: ["${HOME}/.claude.json"]
+    format: json
+    merge: deep
+    secrets:
+      - {path: "$.mcpServers.*.env.*", kind: env_value}
+    transforms:
+      - {path: "$.mcpServers.*.command", kind: executable}
+      - {path: "$.mcpServers.*.args[*]", kind: path}

@@ -1,0 +1,21 @@
+schema_version: 1
+id: cargo
+name: cargo install
+category: runtime
+description: cargo 安装的二进制清单
+compat:
+  mac: full
+  windows: full
+  wsl: full
+  notes: "导入时用 cargo install 重放"
+detect:
+  commands: ["cargo"]
+sensitive: low
+entries:
+  - id: crates
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["cargo", "install", "--list"]
+      restore: ["cargo", "install", "{name}"]

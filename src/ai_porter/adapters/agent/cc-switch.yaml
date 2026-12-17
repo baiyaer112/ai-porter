@@ -1,0 +1,38 @@
+schema_version: 1
+id: cc-switch
+name: cc-switch
+category: agent
+description: 多供应商切换工具的设置与模型价格表
+compat:
+  mac: full
+  windows: partial
+  wsl: manual
+  notes: "settings.json 可迁移；live-state.json 与登录历史含密钥，不打包"
+  manual_steps:
+    - "新机需在 cc-switch 中重新添加供应商密钥"
+detect:
+  mac: ["${HOME}/.cc-switch"]
+  windows: ["${HOME}/.cc-switch"]
+sensitive: high
+entries:
+  - id: settings
+    kind: file
+    mac: ["${HOME}/.cc-switch/settings.json"]
+    windows: ["${HOME}/.cc-switch/settings.json"]
+    format: json
+    merge: deep
+  - id: pricing
+    kind: file
+    mac: ["${HOME}/.cc-switch/model-pricing.json"]
+    windows: ["${HOME}/.cc-switch/model-pricing.json"]
+    format: json
+    merge: replace
+    sensitive: low
+  - id: live-state
+    kind: file
+    mac: ["${HOME}/.cc-switch/live-state.json"]
+    windows: ["${HOME}/.cc-switch/live-state.json"]
+    format: json
+    merge: manual
+    sensitive: high
+    notes: "含当前供应商密钥，不迁移"

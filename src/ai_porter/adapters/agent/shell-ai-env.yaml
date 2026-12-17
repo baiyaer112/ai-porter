@@ -1,0 +1,31 @@
+schema_version: 1
+id: shell-ai-env
+name: Shell AI / Proxy 环境变量
+category: agent
+description: 从 rc 文件中提取 AI 与代理相关片段，写入独立标记块，绝不整文件覆盖
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "只迁移标记块与识别到的变量；目标机 rc 文件其余内容零改动"
+  manual_steps:
+    - "Windows 原生：导入为 %USERPROFILE%/.ai-porter/env.ps1，需在 $PROFILE 中 dot-source"
+detect:
+  mac: ["${HOME}/.zshrc", "${HOME}/.bashrc"]
+  windows: ["${HOME}/.ai-porter/env.ps1"]
+sensitive: high
+entries:
+  - id: rc-ai-env
+    kind: shell_block
+    mac: ["${HOME}/.zshrc", "${HOME}/.zprofile", "${HOME}/.zshenv", "${HOME}/.bashrc", "${HOME}/.bash_profile"]
+    windows: ["${HOME}/.ai-porter/env.ps1"]
+    wsl: ["${HOME}/.zshrc", "${HOME}/.bashrc"]
+    format: text
+    merge: block
+    markers: ["# >>> ai-porter:ai-env >>>", "# <<< ai-porter:ai-env <<<"]
+    match: '(?i)^\s*(export\s+)?(ANTHROPIC|OPENAI|CLAUDE|CODEX|GEMINI|DEEPSEEK|MOONSHOT|KIMI|QWEN|DASHSCOPE|ZHIPU|GLM|MINIMAX|XAI|GROQ|MISTRAL|OPENROUTER|OLLAMA|LITELLM|HF|AZURE_OPENAI)[A-Z0-9_]*\s*=|^\s*(export\s+)?(https?|all|no)_proxy\s*=|^\s*(export\s+)?[A-Z0-9_]*(API_KEY|API_BASE|BASE_URL|TOKEN)\s*='
+    secrets:
+      - {path: "$", kind: regex, pattern: "(?i)export\\s+[A-Z0-9_]*(API_KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*\\s*="}
+    transforms:
+      - {path: "$", kind: path}
+    notes: "匹配到的变量值中的密钥会被脱敏；URL 内嵌口令同样处理"

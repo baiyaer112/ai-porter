@@ -1,0 +1,42 @@
+schema_version: 1
+id: gemini-cli
+name: Gemini CLI
+vendor: google
+category: agent
+description: settings.json、GEMINI.md 与 config 目录
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "配置结构一致；sandbox 与 IDE 集成目录不迁移"
+  manual_steps:
+    - "新机需重新执行 gemini 登录以刷新凭据"
+detect:
+  mac: ["${HOME}/.gemini"]
+  windows: ["${HOME}/.gemini"]
+  commands: ["gemini"]
+sensitive: high
+entries:
+  - id: settings
+    kind: file
+    mac: ["${HOME}/.gemini/settings.json"]
+    windows: ["${HOME}/.gemini/settings.json"]
+    wsl: ["${HOME}/.gemini/settings.json"]
+    format: json
+    merge: deep
+    secrets:
+      - {path: "$.mcpServers.*.env.*", kind: env_value}
+    transforms:
+      - {path: "$.mcpServers.*.command", kind: executable}
+      - {path: "$.mcpServers.*.args[*]", kind: path}
+  - id: assets
+    kind: dir
+    mac: ["${HOME}/.gemini"]
+    windows: ["${HOME}/.gemini"]
+    wsl: ["${HOME}/.gemini"]
+    format: text
+    merge: deep
+    include: ["GEMINI.md", "settings.json", "config/**"]
+    exclude: ["sandbox/**", "antigravity/**", "antigravity-ide/**", "tmp/**", "**/*.log", "**/node_modules/**"]
+    transforms:
+      - {path: "$", kind: path}

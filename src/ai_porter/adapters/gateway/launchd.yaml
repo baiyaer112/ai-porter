@@ -1,0 +1,25 @@
+schema_version: 1
+id: launchd
+name: launchd 守护进程
+category: gateway
+description: ~/Library/LaunchAgents 下与 AI / 代理 / 隧道相关的 plist
+compat:
+  mac: full
+  windows: manual
+  wsl: manual
+  notes: "macOS 目标机可原样恢复并 launchctl load；其他平台无对应物"
+  manual_steps:
+    - "Windows：改用 Task Scheduler 或 nssm 注册服务，注意把 /bin/sh、/usr/local/bin/node 等路径换成 Windows 等价物"
+    - "WSL2：改用 systemd user unit（~/.config/systemd/user/）"
+detect:
+  mac: ["${HOME}/Library/LaunchAgents"]
+sensitive: medium
+entries:
+  - id: agents
+    kind: glob
+    mac: ["${HOME}/Library/LaunchAgents/*.plist"]
+    format: plist
+    merge: replace
+    transforms:
+      - {path: "$", kind: path}
+    notes: "plist 内联的代理口令会被脱敏；导入后需补齐环境变量"

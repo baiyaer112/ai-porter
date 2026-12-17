@@ -1,0 +1,23 @@
+schema_version: 1
+id: conda-env
+name: conda 环境
+category: runtime
+description: conda 环境列表（仅名称与路径，不打包环境本体）
+compat:
+  mac: partial
+  windows: partial
+  wsl: partial
+  notes: "只导出环境清单；重建需在新机执行 conda env export / create"
+  manual_steps:
+    - "对需要的环境执行 conda env export -n <name> > env.yml 并在新机 conda env create -f env.yml"
+detect:
+  commands: ["conda"]
+sensitive: low
+entries:
+  - id: envs
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["conda", "env", "list"]
+    notes: "导入侧不做自动重建，仅在 MIGRATION_MANUAL.md 中列出"

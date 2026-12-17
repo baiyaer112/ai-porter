@@ -1,0 +1,32 @@
+schema_version: 1
+id: homebrew
+name: Homebrew
+category: runtime
+description: 导出 formula / cask 清单，导入时重放安装
+compat:
+  mac: full
+  windows: manual
+  wsl: manual
+  notes: "只导出清单，不拷贝任何二进制"
+  manual_steps:
+    - "Windows：改用 winget / scoop 逐个安装同名包"
+    - "WSL2：先安装 Linuxbrew，或用 apt 手动对应"
+detect:
+  mac: ["${BREW_PREFIX}/bin/brew"]
+  commands: ["brew"]
+sensitive: low
+entries:
+  - id: formula
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["brew", "list", "--formula"]
+      restore: ["brew", "install", "{name}"]
+  - id: cask
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["brew", "list", "--cask"]
+      restore: ["brew", "install", "--cask", "{name}"]

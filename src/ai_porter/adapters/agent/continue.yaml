@@ -1,0 +1,37 @@
+schema_version: 1
+id: continue
+name: Continue
+vendor: continue
+category: agent
+description: config.yaml、rules 与 .continuerc.json
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "config.yaml 中的 provider apiKey 会被脱敏；索引与 dev_data 不迁移"
+detect:
+  mac: ["${HOME}/.continue"]
+  windows: ["${HOME}/.continue"]
+  commands: ["continue"]
+sensitive: high
+entries:
+  - id: config
+    kind: file
+    mac: ["${HOME}/.continue/config.yaml"]
+    windows: ["${HOME}/.continue/config.yaml"]
+    wsl: ["${HOME}/.continue/config.yaml"]
+    format: yaml
+    merge: keys
+    transforms:
+      - {path: "$", kind: path}
+  - id: assets
+    kind: dir
+    mac: ["${HOME}/.continue"]
+    windows: ["${HOME}/.continue"]
+    wsl: ["${HOME}/.continue"]
+    format: text
+    merge: deep
+    include: [".continuerc.json", "config.ts", "rules/**"]
+    exclude: ["index/**", "dev_data/**", "types/**", ".utils/**", "*.backup*", "package.json", "tsconfig.json"]
+    transforms:
+      - {path: "$", kind: path}

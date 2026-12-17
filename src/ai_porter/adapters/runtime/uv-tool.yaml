@@ -1,0 +1,21 @@
+schema_version: 1
+id: uv-tool
+name: uv tool
+category: runtime
+description: uv tool 清单
+compat:
+  mac: full
+  windows: full
+  wsl: full
+  notes: "导入时用 uv tool install 重放"
+detect:
+  commands: ["uv"]
+sensitive: low
+entries:
+  - id: tools
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["uv", "tool", "list"]
+      restore: ["uv", "tool", "install", "{name}"]

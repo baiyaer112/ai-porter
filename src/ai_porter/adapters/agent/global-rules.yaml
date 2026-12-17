@@ -1,0 +1,37 @@
+schema_version: 1
+id: global-rules
+name: 家目录级全局规则
+category: agent
+description: ~/CLAUDE.md、~/AGENTS.md、~/GEMINI.md 等跨工具规则文件
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "纯文本；目标机已存在同名文件时默认不覆盖"
+detect:
+  mac: ["${HOME}/CLAUDE.md", "${HOME}/AGENTS.md", "${HOME}/GEMINI.md"]
+  windows: ["${HOME}/CLAUDE.md", "${HOME}/AGENTS.md"]
+sensitive: low
+entries:
+  - id: rules
+    kind: glob
+    mac:
+      - "${HOME}/CLAUDE.md"
+      - "${HOME}/AGENTS.md"
+      - "${HOME}/GEMINI.md"
+      - "${HOME}/.cursorrules"
+      - "${HOME}/.windsurfrules"
+      - "${HOME}/.aider.conf.yml"
+      - "${HOME}/.github/copilot-instructions.md"
+    windows:
+      - "${HOME}/CLAUDE.md"
+      - "${HOME}/AGENTS.md"
+      - "${HOME}/GEMINI.md"
+      - "${HOME}/.cursorrules"
+    wsl:
+      - "${HOME}/CLAUDE.md"
+      - "${HOME}/AGENTS.md"
+    format: text
+    merge: skip-if-exists
+    transforms:
+      - {path: "$", kind: path}

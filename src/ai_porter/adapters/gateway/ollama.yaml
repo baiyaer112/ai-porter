@@ -1,0 +1,26 @@
+schema_version: 1
+id: ollama
+name: Ollama
+category: gateway
+description: 仅记录模型目录；权重文件体积巨大且可重新拉取，永不打包
+compat:
+  mac: full
+  windows: manual
+  wsl: partial
+  notes: "环境变量（OLLAMA_HOST / OLLAMA_MODELS 等）由 shell-ai-env 适配器负责"
+  manual_steps:
+    - "新机执行 ollama pull <模型名> 重新拉取模型"
+detect:
+  mac: ["${HOME}/.ollama"]
+  windows: ["${HOME}/.ollama"]
+  commands: ["ollama"]
+sensitive: low
+entries:
+  - id: models
+    kind: dir
+    mac: ["${HOME}/.ollama"]
+    windows: ["${HOME}/.ollama"]
+    wsl: ["${HOME}/.ollama"]
+    format: text
+    merge: manual
+    notes: "模型权重不迁移，按需重新拉取"

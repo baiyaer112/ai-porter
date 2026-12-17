@@ -1,0 +1,25 @@
+schema_version: 1
+id: ngrok
+name: ngrok
+category: gateway
+description: ngrok.yml（authtoken 会被脱敏）
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "配置可迁移；authtoken 需在新机重新填写或用 vault 回填"
+detect:
+  mac: ["${HOME}/.ngrok2", "${HOME}/.config/ngrok"]
+  windows: ["${HOME}/.ngrok2", "${APPDATA}/ngrok"]
+  commands: ["ngrok"]
+sensitive: high
+entries:
+  - id: config
+    kind: file
+    mac: ["${HOME}/.ngrok2/ngrok.yml", "${HOME}/.config/ngrok/ngrok.yml"]
+    windows: ["${HOME}/.ngrok2/ngrok.yml"]
+    wsl: ["${HOME}/.ngrok2/ngrok.yml"]
+    format: yaml
+    merge: keys
+    secrets:
+      - {path: "$", kind: regex, pattern: "(?i)(authtoken|api[_-]?key|token)\\s*[:=]\\s*\\S{8,}"}

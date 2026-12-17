@@ -1,0 +1,36 @@
+schema_version: 1
+id: claude-desktop
+name: Claude Desktop
+vendor: anthropic
+category: mcp
+description: claude_desktop_config.json（旧版 Claude 与新版 Claude-3p 两个数据目录）
+compat:
+  mac: full
+  windows: partial
+  wsl: manual
+  notes: "配置结构一致；本地 server 的启动命令与绝对路径需按平台改写"
+  manual_steps:
+    - "Windows 需先安装 Node.js / uv，并把 npx→npx.cmd、uvx→uvx.exe"
+    - "WSL2 无桌面版 Claude Desktop，需在 Windows 侧导入"
+detect:
+  mac: ["${HOME}/Library/Application Support/Claude", "${HOME}/Library/Application Support/Claude-3p"]
+  windows: ["${APPDATA}/Claude", "${APPDATA}/Claude-3p"]
+sensitive: high
+entries:
+  - id: mcp-config
+    kind: file
+    mac:
+      - "${HOME}/Library/Application Support/Claude/claude_desktop_config.json"
+      - "${HOME}/Library/Application Support/Claude-3p/claude_desktop_config.json"
+    windows:
+      - "${APPDATA}/Claude/claude_desktop_config.json"
+      - "${APPDATA}/Claude-3p/claude_desktop_config.json"
+    format: json
+    merge: deep
+    secrets:
+      - {path: "$.mcpServers.*.env.*", kind: env_value}
+      - {path: "$.mcpServers.*.headers.*", kind: env_value}
+    transforms:
+      - {path: "$.mcpServers.*.command", kind: executable}
+      - {path: "$.mcpServers.*.args[*]", kind: path}
+      - {path: "$.coworkUserFilesPath", kind: path}

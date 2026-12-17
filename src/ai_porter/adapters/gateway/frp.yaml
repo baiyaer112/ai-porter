@@ -1,0 +1,29 @@
+schema_version: 1
+id: frp
+name: frp 内网穿透
+category: gateway
+description: frpc 客户端配置
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "配置文件可迁移；token 会被脱敏"
+  manual_steps:
+    - "Windows 需把 frpc 注册为服务（nssm 或任务计划）"
+detect:
+  mac: ["${HOME}/.frp", "${HOME}/.frpc.toml", "${HOME}/.frpc.ini"]
+  windows: ["${HOME}/.frp"]
+  commands: ["frpc"]
+sensitive: high
+entries:
+  - id: config
+    kind: file
+    mac: ["${HOME}/.frp/frpc.toml", "${HOME}/.frpc.toml", "${HOME}/.frpc.ini"]
+    windows: ["${HOME}/.frp/frpc.toml", "${HOME}/frpc.toml"]
+    wsl: ["${HOME}/.frp/frpc.toml", "${HOME}/.frpc.toml"]
+    format: text
+    merge: keys
+    secrets:
+      - {path: "$", kind: regex, pattern: "(?i)(token|secret|password)\\s*[:=]\\s*\\S{8,}"}
+    transforms:
+      - {path: "$", kind: path}

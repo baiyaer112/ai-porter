@@ -1,0 +1,41 @@
+schema_version: 1
+id: vscode
+name: Visual Studio Code
+vendor: microsoft
+category: mcp
+description: 用户 settings.json、mcp.json（扩展列表由 runtime 适配器导出）
+compat:
+  mac: full
+  windows: partial
+  wsl: partial
+  notes: "settings.json 为 JSONC，只补缺失键；WSL 远程场景路径不同"
+  manual_steps:
+    - "WSL2 + Remote-WSL 时，MCP 配置位于 ~/.vscode-server/data/User/"
+detect:
+  mac: ["${HOME}/Library/Application Support/Code"]
+  windows: ["${APPDATA}/Code"]
+  commands: ["code"]
+sensitive: medium
+entries:
+  - id: user-mcp
+    kind: file
+    mac: ["${HOME}/Library/Application Support/Code/User/mcp.json"]
+    windows: ["${APPDATA}/Code/User/mcp.json"]
+    wsl: ["${HOME}/.vscode-server/data/User/mcp.json"]
+    format: json
+    merge: deep
+    sensitive: high
+    secrets:
+      - {path: "$.servers.*.env.*", kind: env_value}
+      - {path: "$.mcpServers.*.env.*", kind: env_value}
+    transforms:
+      - {path: "$.servers.*.command", kind: executable}
+      - {path: "$.mcpServers.*.command", kind: executable}
+      - {path: "$.servers.*.args[*]", kind: path}
+  - id: user-settings
+    kind: file
+    mac: ["${HOME}/Library/Application Support/Code/User/settings.json"]
+    windows: ["${APPDATA}/Code/User/settings.json"]
+    wsl: ["${HOME}/.vscode-server/data/User/settings.json"]
+    format: jsonc
+    merge: keys

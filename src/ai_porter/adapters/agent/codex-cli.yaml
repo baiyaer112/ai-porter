@@ -1,0 +1,64 @@
+schema_version: 1
+id: codex-cli
+name: OpenAI Codex CLI
+vendor: openai
+category: agent
+description: config.toml、AGENTS.md 与自建 skills
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "config.toml 里的 mcp_servers 启动命令与绝对路径需按平台改写"
+  manual_steps:
+    - "auth.json 含登录凭据，永不打包：在新机执行 codex login 重新登录"
+detect:
+  mac: ["${HOME}/.codex"]
+  windows: ["${HOME}/.codex"]
+  commands: ["codex"]
+sensitive: high
+entries:
+  - id: config
+    kind: file
+    mac: ["${HOME}/.codex/config.toml"]
+    windows: ["${HOME}/.codex/config.toml"]
+    wsl: ["${HOME}/.codex/config.toml"]
+    format: toml
+    merge: keys
+    transforms:
+      - {path: "$", kind: path}
+    notes: "mcp_servers 的 env 值与内嵌口令会被脱敏"
+  - id: agents-md
+    kind: file
+    mac: ["${HOME}/.codex/AGENTS.md"]
+    windows: ["${HOME}/.codex/AGENTS.md"]
+    wsl: ["${HOME}/.codex/AGENTS.md"]
+    format: text
+    merge: replace
+    sensitive: low
+  - id: skills
+    kind: dir
+    mac: ["${HOME}/.codex"]
+    windows: ["${HOME}/.codex"]
+    wsl: ["${HOME}/.codex"]
+    format: text
+    merge: deep
+    include: ["skills/**"]
+    exclude:
+      - "**/node_modules/**"
+      - "**/.venv/**"
+      - "**/*.zip"
+      - "**/*.whl"
+      - "**/*.pdf"
+      - "**/*.png"
+      - "**/*.log"
+    max_file_size: 2097152
+    transforms:
+      - {path: "$", kind: path}
+  - id: auth
+    kind: file
+    mac: ["${HOME}/.codex/auth.json"]
+    windows: ["${HOME}/.codex/auth.json"]
+    format: json
+    merge: manual
+    sensitive: high
+    notes: "登录凭据不迁移，新机重新登录"

@@ -1,0 +1,24 @@
+schema_version: 1
+id: opencode
+name: OpenCode
+category: mcp
+description: ~/.config/opencode 下的 opencode.json / opencode.jsonc / service.json
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "配置结构一致；provider 密钥会被脱敏"
+detect:
+  mac: ["${HOME}/.config/opencode"]
+  windows: ["${APPDATA}/opencode"]
+  commands: ["opencode"]
+sensitive: high
+entries:
+  - id: config
+    kind: dir
+    mac: ["${HOME}/.config/opencode"]
+    windows: ["${APPDATA}/opencode"]
+    wsl: ["${HOME}/.config/opencode"]
+    format: json
+    merge: deep
+    include: ["opencode.json", "opencode.jsonc", "service.json"]

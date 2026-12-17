@@ -1,0 +1,35 @@
+schema_version: 1
+id: qoder
+name: Qoder
+category: mcp
+description: ~/.qoder/mcp.json 与 ~/.qodersec/config.yaml
+compat:
+  mac: full
+  windows: manual
+  wsl: manual
+  notes: "Windows 版目录结构未知；扩展与运行时目录不迁移"
+  manual_steps:
+    - "Windows 上先启动一次 Qoder 生成目录，再人工放置 payload"
+detect:
+  mac: ["${HOME}/.qoder", "${HOME}/.qodersec"]
+  windows: ["${HOME}/.qoder"]
+sensitive: high
+entries:
+  - id: mcp
+    kind: file
+    mac: ["${HOME}/.qoder/mcp.json"]
+    windows: ["${HOME}/.qoder/mcp.json"]
+    format: json
+    merge: deep
+    secrets:
+      - {path: "$.mcpServers.*.env.*", kind: env_value}
+    transforms:
+      - {path: "$.mcpServers.*.command", kind: executable}
+      - {path: "$.mcpServers.*.args[*]", kind: path}
+  - id: sec-config
+    kind: file
+    mac: ["${HOME}/.qodersec/config.yaml"]
+    format: yaml
+    merge: keys
+    transforms:
+      - {path: "$", kind: path}

@@ -1,0 +1,35 @@
+schema_version: 1
+id: ssh
+name: SSH 配置
+category: gateway
+description: 仅迁移 ~/.ssh/config；私钥、known_hosts、authorized_keys 永不打包
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "config 按 Host 块合并；目标机已有同名 Host 时保留原值"
+  manual_steps:
+    - "私钥不迁移：在新机重新生成密钥对，并把公钥加到服务器 authorized_keys / GitHub"
+    - "Windows 原生需使用 OpenSSH 客户端（设置 → 应用 → 可选功能）"
+detect:
+  mac: ["${HOME}/.ssh/config"]
+  windows: ["${HOME}/.ssh/config"]
+sensitive: medium
+entries:
+  - id: config
+    kind: file
+    mac: ["${HOME}/.ssh/config"]
+    windows: ["${HOME}/.ssh/config"]
+    wsl: ["${HOME}/.ssh/config"]
+    format: text
+    merge: block
+    transforms:
+      - {path: "$", kind: path}
+  - id: private-keys
+    kind: glob
+    mac: ["${HOME}/.ssh/id_*", "${HOME}/.ssh/*.pem"]
+    windows: ["${HOME}/.ssh/id_*"]
+    format: text
+    merge: manual
+    sensitive: high
+    notes: "私钥永不迁移"

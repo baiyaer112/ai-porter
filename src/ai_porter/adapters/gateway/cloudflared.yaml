@@ -1,0 +1,39 @@
+schema_version: 1
+id: cloudflared
+name: Cloudflare Tunnel
+vendor: cloudflare
+category: gateway
+description: config.yml 可迁移；cert.pem 与隧道凭据 JSON 永不打包
+compat:
+  mac: full
+  windows: partial
+  wsl: partial
+  notes: "config.yml 中的 tunnel / credentials-file 指向本机凭据"
+  manual_steps:
+    - "新机执行 cloudflared tunnel login 重新授权，并重新生成 cert.pem"
+    - "Windows 需用 cloudflared service install 注册服务"
+detect:
+  mac: ["${HOME}/.cloudflared"]
+  windows: ["${HOME}/.cloudflared"]
+  commands: ["cloudflared"]
+sensitive: high
+entries:
+  - id: config
+    kind: file
+    mac: ["${HOME}/.cloudflared/config.yml"]
+    windows: ["${HOME}/.cloudflared/config.yml"]
+    wsl: ["${HOME}/.cloudflared/config.yml"]
+    format: yaml
+    merge: keys
+    secrets:
+      - {path: "$", kind: regex, pattern: "(?i)(token|secret|key)\\s*[:=]\\s*\\S{8,}"}
+    transforms:
+      - {path: "$", kind: path}
+  - id: credentials
+    kind: glob
+    mac: ["${HOME}/.cloudflared/*.json", "${HOME}/.cloudflared/cert.pem"]
+    windows: ["${HOME}/.cloudflared/*.json", "${HOME}/.cloudflared/cert.pem"]
+    format: text
+    merge: manual
+    sensitive: high
+    notes: "隧道凭据不迁移，新机重新登录"

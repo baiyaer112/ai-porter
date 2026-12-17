@@ -1,0 +1,21 @@
+schema_version: 1
+id: pipx
+name: pipx
+category: runtime
+description: pipx 安装的应用清单
+compat:
+  mac: full
+  windows: full
+  wsl: full
+  notes: "导入时用 pipx install 重放"
+detect:
+  commands: ["pipx"]
+sensitive: low
+entries:
+  - id: apps
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["pipx", "list", "--short"]
+      restore: ["pipx", "install", "{name}"]

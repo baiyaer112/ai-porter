@@ -1,0 +1,21 @@
+schema_version: 1
+id: npm-global
+name: npm 全局包
+category: runtime
+description: npm -g 清单（node_modules 不打包）
+compat:
+  mac: full
+  windows: full
+  wsl: full
+  notes: "导入时用 npm install -g 重放"
+detect:
+  commands: ["npm"]
+sensitive: low
+entries:
+  - id: packages
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["npm", "ls", "-g", "--depth=0"]
+      restore: ["npm", "install", "-g", "{name}"]

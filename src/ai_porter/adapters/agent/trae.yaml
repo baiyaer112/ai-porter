@@ -1,0 +1,46 @@
+schema_version: 1
+id: trae
+name: Trae
+vendor: byteDance
+category: agent
+description: ~/.trae-cn 下的 MCP、memory、插件与技能配置
+compat:
+  mac: full
+  windows: manual
+  wsl: manual
+  notes: "Windows 版目录名可能不同（%APPDATA%/Trae/User 或 %USERPROFILE%/.trae），需人工确认"
+  manual_steps:
+    - "Windows 上先启动一次 Trae 生成目录，再把 payload 手工放到对应位置"
+detect:
+  mac: ["${HOME}/.trae-cn"]
+  windows: ["${HOME}/.trae-cn", "${APPDATA}/Trae/User"]
+sensitive: high
+entries:
+  - id: configs
+    kind: glob
+    mac: ["${HOME}/.trae-cn/*.json"]
+    windows: ["${HOME}/.trae-cn/*.json"]
+    format: json
+    merge: deep
+    include: ["installed-plugins.json", "plugin-config.json", "skill-config.json", "argv.json"]
+  - id: assets
+    kind: dir
+    mac: ["${HOME}/.trae-cn"]
+    windows: ["${HOME}/.trae-cn"]
+    format: text
+    merge: deep
+    include: ["mcps/**", "memory/**"]
+    exclude:
+      - "plugins/**"
+      - "builtin/**"
+      - "builtin_skills/**"
+      - "attachments/**"
+      - "assistant/**"
+      - "toolhost/**"
+      - "plugin-data/**"
+      - "hub_event_cache/**"
+      - ".thumbnails/**"
+      - "**/node_modules/**"
+      - "**/*.log"
+    transforms:
+      - {path: "$", kind: path}

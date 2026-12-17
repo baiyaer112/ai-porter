@@ -1,0 +1,42 @@
+schema_version: 1
+id: editor-extensions
+name: 编辑器扩展
+category: runtime
+description: VS Code / Cursor / Windsurf / Trae 扩展清单
+compat:
+  mac: full
+  windows: full
+  wsl: full
+  notes: "导入时用各自的 --install-extension 重放；扩展目录不打包"
+detect:
+  commands: ["code", "cursor", "windsurf", "trae"]
+sensitive: low
+entries:
+  - id: vscode
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["code", "--list-extensions"]
+      restore: ["code", "--install-extension", "{id}"]
+  - id: cursor
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["cursor", "--list-extensions"]
+      restore: ["cursor", "--install-extension", "{id}"]
+  - id: windsurf
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["windsurf", "--list-extensions"]
+      restore: ["windsurf", "--install-extension", "{id}"]
+  - id: trae
+    kind: command
+    format: text
+    merge: replace
+    command:
+      list: ["trae", "--list-extensions"]
+      restore: ["trae", "--install-extension", "{id}"]

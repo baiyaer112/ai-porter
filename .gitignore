@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# 打包产物与任何可能含密钥的文件（绝不入库）
+*.aip
+*.bundle
+secrets*.txt
+*secret*.txt
+*.secret
+*.key
+*.pem
+*.p12
+id_rsa*
+id_ed25519*
+.env
+.env.*
+*.local.json
+
+# 编辑器 / 系统
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,36 @@
+schema_version: 1
+id: agents
+name: Agents 共享目录
+category: agent
+description: ~/.agents 下的团队规范、skills 与同步脚本
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "team-keys 含团队密钥，永不打包"
+  manual_steps:
+    - "team-keys 需通过团队渠道重新分发"
+detect:
+  mac: ["${HOME}/.agents"]
+  windows: ["${HOME}/.agents"]
+sensitive: high
+entries:
+  - id: assets
+    kind: dir
+    mac: ["${HOME}/.agents"]
+    windows: ["${HOME}/.agents"]
+    wsl: ["${HOME}/.agents"]
+    format: text
+    merge: deep
+    include: ["*.md", "*.py", "*.json", "skills/**"]
+    exclude: ["team-keys/**", "**/node_modules/**", "**/*.log"]
+    transforms:
+      - {path: "$", kind: path}
+  - id: team-keys
+    kind: dir
+    mac: ["${HOME}/.agents/team-keys"]
+    windows: ["${HOME}/.agents/team-keys"]
+    format: text
+    merge: manual
+    sensitive: high
+    notes: "团队密钥不迁移"

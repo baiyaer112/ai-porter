@@ -1,0 +1,41 @@
+schema_version: 1
+id: workbuddy
+name: WorkBuddy
+vendor: tencent
+category: mcp
+description: 仅迁移启动说明与 CLI 环境变量；连接器市场与运行时目录体积巨大且可重装
+compat:
+  mac: full
+  windows: manual
+  wsl: manual
+  notes: "connectors-marketplace、binaries、artifact-index 等目录不迁移"
+  manual_steps:
+    - "auth/ 含登录凭据，永不打包：新机重新登录"
+detect:
+  mac: ["${HOME}/.workbuddy"]
+  windows: ["${HOME}/.workbuddy"]
+sensitive: high
+entries:
+  - id: bootstrap
+    kind: file
+    mac: ["${HOME}/.workbuddy/BOOTSTRAP.md"]
+    windows: ["${HOME}/.workbuddy/BOOTSTRAP.md"]
+    format: text
+    merge: replace
+    sensitive: low
+  - id: cli-env
+    kind: dir
+    mac: ["${HOME}/.workbuddy/cli-env"]
+    windows: ["${HOME}/.workbuddy/cli-env"]
+    format: text
+    merge: deep
+    transforms:
+      - {path: "$", kind: path}
+  - id: auth
+    kind: dir
+    mac: ["${HOME}/.workbuddy/auth"]
+    windows: ["${HOME}/.workbuddy/auth"]
+    format: text
+    merge: manual
+    sensitive: high
+    notes: "登录凭据不迁移"

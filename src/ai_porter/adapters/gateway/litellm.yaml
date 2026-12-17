@@ -1,0 +1,30 @@
+schema_version: 1
+id: litellm
+name: LiteLLM 网关
+category: gateway
+description: 本地 API 聚合转发配置
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "config.yaml 中的 api_key 会被脱敏"
+detect:
+  mac: ["${HOME}/.config/litellm", "${HOME}/.litellm", "${HOME}/litellm_config.yaml"]
+  windows: ["${APPDATA}/litellm"]
+  commands: ["litellm"]
+sensitive: high
+entries:
+  - id: config
+    kind: file
+    mac:
+      - "${HOME}/.config/litellm/config.yaml"
+      - "${HOME}/.litellm/config.yaml"
+      - "${HOME}/litellm_config.yaml"
+    windows: ["${APPDATA}/litellm/config.yaml"]
+    wsl: ["${HOME}/.config/litellm/config.yaml"]
+    format: yaml
+    merge: keys
+    secrets:
+      - {path: "$", kind: regex, pattern: "(?i)(api[_-]?key|token|secret|password)\\s*[:=]\\s*\\S{8,}"}
+    transforms:
+      - {path: "$", kind: path}

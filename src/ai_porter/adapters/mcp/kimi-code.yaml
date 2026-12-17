@@ -1,0 +1,44 @@
+schema_version: 1
+id: kimi-code
+name: Kimi Code
+vendor: moonshot
+category: mcp
+description: config.toml 与 workspaces.json；凭据与 OAuth 令牌不迁移
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "config.toml 中的 base_url 与模型设置可迁移"
+  manual_steps:
+    - "credentials/ 与 oauth/ 含登录令牌，永不打包：新机重新登录"
+detect:
+  mac: ["${HOME}/.kimi-code"]
+  windows: ["${HOME}/.kimi-code"]
+  commands: ["kimi"]
+sensitive: high
+entries:
+  - id: config
+    kind: file
+    mac: ["${HOME}/.kimi-code/config.toml"]
+    windows: ["${HOME}/.kimi-code/config.toml"]
+    wsl: ["${HOME}/.kimi-code/config.toml"]
+    format: toml
+    merge: keys
+    transforms:
+      - {path: "$", kind: path}
+  - id: workspaces
+    kind: file
+    mac: ["${HOME}/.kimi-code/workspaces.json"]
+    windows: ["${HOME}/.kimi-code/workspaces.json"]
+    format: json
+    merge: deep
+    transforms:
+      - {path: "$..*", kind: path}
+  - id: credentials
+    kind: dir
+    mac: ["${HOME}/.kimi-code/credentials", "${HOME}/.kimi-code/oauth"]
+    windows: ["${HOME}/.kimi-code/credentials", "${HOME}/.kimi-code/oauth"]
+    format: text
+    merge: manual
+    sensitive: high
+    notes: "登录令牌不迁移"

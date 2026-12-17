@@ -1,0 +1,38 @@
+schema_version: 1
+id: pkg-mirrors
+name: 包管理器镜像与代理
+category: gateway
+description: npm / uv / pip / cargo / conda 的镜像源与代理设置
+compat:
+  mac: full
+  windows: partial
+  wsl: full
+  notes: "镜像地址可迁移；文件中的 token 会被脱敏"
+detect:
+  mac: ["${HOME}/.npmrc", "${HOME}/.condarc", "${HOME}/.config/uv/uv.toml"]
+  windows: ["${HOME}/.npmrc"]
+sensitive: high
+entries:
+  - id: configs
+    kind: file
+    mac:
+      - "${HOME}/.npmrc"
+      - "${HOME}/.config/uv/uv.toml"
+      - "${HOME}/.config/pip/pip.conf"
+      - "${HOME}/.pip/pip.conf"
+      - "${HOME}/.cargo/config.toml"
+      - "${HOME}/.condarc"
+    windows:
+      - "${HOME}/.npmrc"
+      - "${APPDATA}/uv/uv.toml"
+      - "${APPDATA}/pip/pip.ini"
+    wsl:
+      - "${HOME}/.npmrc"
+      - "${HOME}/.config/uv/uv.toml"
+      - "${HOME}/.config/pip/pip.conf"
+    format: text
+    merge: keys
+    secrets:
+      - {path: "$", kind: regex, pattern: "(?i)(token|auth|password|_authToken)\\s*[:=]\\s*\\S{8,}"}
+    transforms:
+      - {path: "$", kind: path}

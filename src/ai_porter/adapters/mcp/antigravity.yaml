@@ -1,0 +1,23 @@
+schema_version: 1
+id: antigravity
+name: Antigravity
+vendor: google
+category: mcp
+description: 语言与界面偏好（应用数据目录体积大且可重建，不迁移）
+compat:
+  mac: full
+  windows: partial
+  wsl: manual
+  notes: "仅迁移 ~/.antigravity-zh 下的偏好文件"
+detect:
+  mac: ["${HOME}/.antigravity-zh", "${HOME}/Library/Application Support/Antigravity"]
+  windows: ["${HOME}/.antigravity-zh"]
+sensitive: low
+entries:
+  - id: locale
+    kind: dir
+    mac: ["${HOME}/.antigravity-zh"]
+    windows: ["${HOME}/.antigravity-zh"]
+    format: json
+    merge: deep
+    include: ["*.json"]
