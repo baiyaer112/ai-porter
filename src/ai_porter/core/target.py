@@ -184,6 +184,10 @@ def _components(template: str) -> list[str]:
     return [c for c in template.replace("\\", "/").split("/") if c and not c.startswith("${")]
 
 
+def _basename(template: str) -> str:
+    return template.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+
+
 def _suffix_score(a: list[str], b: list[str]) -> int:
     """从路径末尾往前数相同组件数（basename 相同即 1 分）。"""
     score = 0
@@ -227,12 +231,15 @@ def resolve_target_path(item: ManifestItem, entry: Entry,
 
     src_parts = _components(src_root)
     roots = [_root_of(t, item.kind) for t in templates]
-    scored = sorted(((_suffix_score(src_parts, _components(r)), r) for r in roots),
-                    key=lambda pair: -pair[0])
-    best = scored[0][0]
-    if best > 0:
-        cands = [r for score, r in scored if score == best]
-        chosen = cands[0]
+    # 打分：文件名是否就是 rel（file/shell_block 的关键区分）+ 目录后缀匹配长度
+    scored = sorted(
+        (((1 if rel and _basename(t) == rel else 0), _suffix_score(src_parts, _components(r)), r)
+         for t, r in zip(templates, roots)),
+        key=lambda item_: (item_[0], item_[1]), reverse=True)
+    best = (scored[0][0], scored[0][1])
+    if best > (0, 0):
+        cands = [entry_ for entry_ in scored if (entry_[0], entry_[1]) == best]
+        chosen = cands[0][2]
         if len(cands) > 1:
             notes.append("多个目标模板同分，取第一个")
     else:

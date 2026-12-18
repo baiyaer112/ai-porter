@@ -161,3 +161,69 @@ def test_guard_exemption_requires_marker_and_location():
     assert not is_exempt("tests/test_x.py", "# 没有标记\n")
     assert not is_exempt("src/ai_porter/core/secrets.py", f"# {ALLOW_MARKER}\n")
     assert not is_exempt("/tmp/whatever.py", f"# {ALLOW_MARKER}\n")
+
+
+# --------------------------------------------------------------------------- #
+# Phase 2 红线：Zip Slip、plan 绝对只读、报告零明文
+# --------------------------------------------------------------------------- #
+
+
+def _evil_bundle(path: Path, name: str, data: bytes, symlink: bool = False) -> Path:
+    with zipfile.ZipFile(path, "w") as z:
+        info = zipfile.ZipInfo(name)
+        if symlink:
+            info.external_attr = 0o120777 << 16
+        z.writestr(info, data)
+    return path
+
+
+@pytest.mark.parametrize("name,data,symlink", [
+    ("/etc/passwd", b"x", False),
+    ("payload/../../evil.txt", b"x", False),
+    ("payload/link", b"/etc/passwd", True),
+])
+def test_cli_plan_rejects_zip_slip_bundle(tmp_path, name, data, symlink):
+    """红线 9：plan/import 读取 .aip 时必须拒绝 Zip Slip 恶意成员，且不写任何文件。"""
+    from typer.testing import CliRunner
+
+    from ai_porter.cli import app
+
+    evil = _evil_bundle(tmp_path / "evil.aip", name, data, symlink)
+    target = tmp_path / "target"
+    target.mkdir()
+    result = CliRunner().invoke(app, ["plan", str(evil), "--home", str(target)])
+    assert result.exit_code == 1
+    assert list(target.iterdir()) == []
+
+
+def test_cli_plan_is_read_only(lab, run_export, tmp_path):
+    """红线 10：plan 不得产生任何磁盘写入（包括不创建 ~/.ai-porter/backups/）。"""
+    from typer.testing import CliRunner
+
+    from ai_porter.cli import app
+
+    out, _ = run_export("redact")
+    target = tmp_path / "target"
+    target.mkdir()
+    before_source, before_target = snapshot(lab.home), snapshot(target)
+
+    result = CliRunner().invoke(app, ["plan", str(out), "--home", str(target), "--diff"])
+    assert result.exit_code == 0
+    assert snapshot(lab.home) == before_source
+    assert snapshot(target) == before_target
+    assert not (target / ".ai-porter").exists()
+
+
+def test_cli_plan_diff_has_no_plaintext_secrets(lab, run_export, tmp_path):
+    """红线 11：plan --diff 的终端输出里不得出现解密后的明文密钥。"""
+    from typer.testing import CliRunner
+
+    from ai_porter.cli import app
+
+    out, _ = run_export("vault", password="correct-horse-battery")
+    (tmp_path / "target").mkdir()
+    result = CliRunner().invoke(app, ["plan", str(out), "--home", str(tmp_path / "target"),
+                                      "--diff", "--password", "correct-horse-battery"])
+    assert result.exit_code == 0
+    for name, value in lab.planted.items():
+        assert value not in result.output, f"plan 输出泄露明文：{name}"

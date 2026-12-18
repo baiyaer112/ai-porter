@@ -26,6 +26,15 @@ ai-porter export -o bundle.aip --mode vault         # 加密保险箱，交互�
 
 ai-porter verify bundle.aip                          # 校验完整性 + 明文密钥/源机器路径残留
 ai-porter verify bundle.aip --password "…"           # vault 模式顺带验证保险箱可解密
+
+# —— 目标机 ——
+ai-porter plan   bundle.aip                          # 只读 Dry-Run：动作、转换、缺失密钥与命令
+ai-porter plan   bundle.aip --diff                   # 逐文件 unified diff（密钥已打码）
+ai-porter plan   bundle.aip --platform windows       # 跨平台预览（不写任何文件）
+ai-porter import bundle.aip                          # 备份 → 原子写 → 回滚清单 → 目标机手册
+ai-porter import bundle.aip -y --on-missing-secret fail
+ai-porter rollback --list                            # 查看可回滚快照
+ai-porter rollback --backup-id 20261218T020000Z      # 还原到导入前（文件级）
 ```
 
 所有子命令都支持 `--home <目录>`（或环境变量 `AI_PORTER_HOME`）覆盖 HOME，用于隔离测试；`--category` / `--adapter` 支持重复传参或逗号分隔。
@@ -38,6 +47,29 @@ payload/<adapter>/…    脱敏后的配置（密钥已替换为 {{ENV_VAR}} 占
 vault/secrets.enc      仅 vault 模式：AES-256-GCM 密文
 MIGRATION_MANUAL.md    已跳过 / 需手动处理清单与替代建议
 ```
+
+## 迁移到目标机
+
+`plan` → `import` → `rollback` 三步闭环，遵循「先预览、后变更、可回滚」。
+
+| 命令 | 作用 |
+|---|---|
+| `plan` | **绝对只读**：不写任何文件、不创建备份目录。输出每个条目的动作（`CREATE` / `MERGE` / `REPLACE` / `SKIP` / `MANUAL`）、跨平台转换、缺失密钥与缺失命令 |
+| `import` | 内存里先算好计划 → 建时间戳备份 → 同目录临时文件 + `os.replace` 原子写 → 写 `rollback_manifest.json` → 生成目标机手册与 runtime 恢复脚本 |
+| `rollback` | 按快照精确还原：覆盖/合并的文件恢复原内容与权限位，新建的文件删除、本次新建的空目录逆序清理；幂等，导入后被改动的文件默认跳过（`--force` 强制） |
+
+常用选项：`--platform auto|mac|windows|wsl`、`--env-file`、`--password`、`--diff`、`--conflict overwrite|keep-target`、`--yes`、`--on-missing-secret warn|prompt|fail`、`--apply-runtime`、`--manual-out`、`--list`、`--backup-id`。
+
+行为要点：
+
+- **平台分离**：同一个包可以在原生 Windows 跑一次（GUI 客户端配置落到 `%APPDATA%`），再在 WSL2 里跑一次（CLI Agent 与 `~/.zshrc` / `~/.bashrc` 标记块），互不干扰；`${APP_SUPPORT}` 在 WSL 判为不适用并写进手册。跨平台只允许 `plan` 预览，`import` 会拒绝。
+- **处理顺序**：解析密钥占位符 → 反向展开（JSON 的 **key 与 value** 都展开，分隔符按目标平台）→ 与目标机文件合并。
+- **Windows MCP 适配**：`npx` / `npm` / `pnpm` / `yarn` 自动改写为 `cmd /c <命令> …`（已是 `cmd /c` 时幂等），`${BREW_PREFIX}/bin/uvx` 还原为 `uvx` 并用 `which` 检测目标机是否可用。
+- **合并策略**：`deep` 递归合并（同名叶子键 bundle 覆盖，数组保序去重、对象数组按 `name`/`id` 合并）、`keys` 只动 bundle 里的顶层键、`replace` 整文件替换、`skip-if-exists` 存在即跳过、`block` 锚点块幂等替换/追加（绝不整文件覆盖 rc）、`manual` 永不落盘。
+- **JSONC 注释保护**：优先在原文上只替换/插入变化的顶层成员，注释、缩进、尾逗号原样保留；无法安全定位时整体重写并在 `plan` 标注 `comments-may-reformat`。
+- **密钥回填**：vault 凭口令回填；redact 按「进程环境变量 → `--env-file` → 交互输入」解析，仍未解析的占位符在结构化文件里会把该条目降级为 `MANUAL`（不落盘），并在手册顶部高亮列出。
+- **runtime 解耦**：默认只生成 `restore_runtime.sh` / `.ps1` 供审阅；只有 `--apply-runtime` 才真正执行并记日志。`rollback` 只做文件级还原，不卸载包。
+- **零明文**：diff、目标机手册、`rollback_manifest.json` 中密钥一律打码。
 
 ## 安全模型
 
@@ -98,17 +130,25 @@ entries:
 
 ```bash
 uv pip install -e ".[dev]"
-.venv/bin/python -m pytest -q            # 安全红线 + verify 行为测试
+.venv/bin/python -m pytest -q            # 78 项：安全红线 + 引擎 + 导入回滚 + 端到端
 
 # 合成 AI 环境（隔离沙箱，密钥全为「格式真实、值无效」的假值）
 python3 scripts/make_fixture_home.py --root /tmp/aip-lab/home
 .venv/bin/ai-porter scan   --home /tmp/aip-lab/home -c agent,mcp,gateway
 .venv/bin/ai-porter export -o /tmp/aip-lab/fixture.aip --home /tmp/aip-lab/home -c agent,mcp,gateway --force
 .venv/bin/ai-porter verify /tmp/aip-lab/fixture.aip
+
+# 目标机闭环（沙箱里跑完整流程）
+.venv/bin/ai-porter plan     /tmp/aip-lab/fixture.aip --home /tmp/aip-lab/target --diff
+.venv/bin/ai-porter import   /tmp/aip-lab/fixture.aip --home /tmp/aip-lab/target -y
+.venv/bin/ai-porter rollback --home /tmp/aip-lab/target -y
 ```
 
 - fixture 覆盖：JSON/JSONC/TOML/YAML、绝对路径写在**键**里、shell 标记块、SSH Host 块、launchd plist、超限文件、二进制、文档里的示例值、`merge: manual` 的凭据
-- `tests/test_security_redlines.py`：bundle 内不得出现任何植入密钥、不得残留源机器路径、凭据类条目永不入包、导出过程只读、提交闸门有效
+- `tests/test_security_redlines.py`：bundle 内不得出现任何植入密钥、不得残留源机器路径、凭据类条目永不入包、导出与 `plan` 只读、Zip Slip 恶意包拦截、diff 零明文、提交闸门有效
+- `tests/test_phase2_engine.py`：Zip Slip、平台探测与路径矩阵、后缀打分映射、反向展开、`cmd /c` 幂等、JSONC 局部补丁与回退、冲突策略、块合并、密钥四级优先级
+- `tests/test_import_rollback.py`：备份与回滚清单、权限位还原、导入后改动保护、幂等、跨平台拒绝、`fail` 模式落盘前中止
+- `tests/test_phase2_e2e.py`：Mac→Mac、Mac→Windows（`%APPDATA%` + `npx → cmd /c`）、WSL2 与 Windows 分离导入、JSON 键名反向展开、JSONC 注释保留、redact 回填告警、import→rollback 完好还原
 - runtime 类适配器会调用真实系统命令（brew/npm/uv…），测试时用 `-c agent,mcp,gateway` 排除
 - Windows 下 `Path.home()` 只看 `USERPROFILE`，必须用 `--home` 才能隔离
 
@@ -126,5 +166,6 @@ python3 scripts/probe_scan.py --secrets-out        # 敏感数据明文清单 �
 
 - [x] Phase 1：Adapter 注册表、密钥扫描器、`scan`、`export`（redact / vault）
 - [x] 测试底座：`verify` 校验、`--home` 隔离、合成 fixture 沙箱、A 组安全红线用例
-- [ ] Phase 2：跨平台路径映射、JSON 深度合并、`plan` / `import` / `rollback`、`MIGRATION_MANUAL.md`
-- [ ] Phase 3：补齐单元测试（合并、映射、回滚）与完整文档
+- [x] Phase 2：跨平台路径映射、JSON 深度合并、`plan` / `import` / `rollback`、目标机 `MIGRATION_MANUAL.md`
+- [x] Phase 3：合并 / 映射 / 回滚 / 端到端测试与文档
+- [ ] 后续：套壳 Web UI、更多适配器、Windows 真机验证
