@@ -280,3 +280,34 @@ class PlanResult(BaseModel):
     missing_commands: list[str] = Field(default_factory=list)
     runtime: list[RuntimeRecord] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+
+
+class RollbackEntry(BaseModel):
+    action: Literal["modified", "created"]
+    target_path: str
+    backup_rel_path: str | None = None
+    original_sha256: str | None = None
+    new_sha256: str | None = None
+    original_mode: str | None = None
+
+
+class RuntimeApplyRecord(BaseModel):
+    ecosystem: str
+    kind: str
+    command: str
+    returncode: int
+    applied: bool = True
+
+
+class RollbackManifest(BaseModel):
+    version: int = 1
+    backup_id: str
+    created_at: str
+    bundle_id: str
+    bundle_path: str
+    target_platform: str
+    home: str
+    entries: list[RollbackEntry] = Field(default_factory=list)
+    created_dirs: list[str] = Field(default_factory=list)   # 回滚时逆序清理
+    runtime: list[RuntimeApplyRecord] = Field(default_factory=list)
+    notes: str = ""

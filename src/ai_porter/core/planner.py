@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import difflib
 import json
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -58,19 +59,20 @@ def _compat_level(item: ManifestItem, platform: str) -> str:
 
 def _plan_item(bundle: Bundle, registry: Registry, ctx: TargetContext, item: ManifestItem,
                resolver: SecretResolver, conflict: Conflict, with_diff: bool,
-               plan: PlanResult) -> PlanAction:
+               plan: PlanResult) -> tuple[PlanAction, str | None]:
+    """返回 (动作, 落盘内容)。落盘内容只给 importer 用，绝不进入 PlanResult。"""
     parts = item.id.split("/", 2)
     entry_id = parts[1] if len(parts) > 1 else ""
     action = PlanAction(item_id=item.id, adapter=item.adapter, entry=entry_id,
                         category=item.category, kind=item.kind, format=item.format,
                         merge=item.merge, action="MANUAL", source_path=item.source_path)
 
-    def manual(reason: str, advice: str = "") -> PlanAction:
+    def manual(reason: str, advice: str = "") -> tuple[PlanAction, None]:
         action.action = "MANUAL"
         action.reason = reason
         plan.manual_items.append(SkippedRecord(id=f"{item.adapter}/{entry_id}", reason=reason,
                                                advice=advice or item.compat.get("notes", "")))
-        return action
+        return action, None
 
     if item.kind == "command":
         return manual("runtime 清单，不落盘（见 restore_runtime 脚本）")
@@ -152,15 +154,24 @@ def _plan_item(bundle: Bundle, registry: Registry, ctx: TargetContext, item: Man
 
     if with_diff and outcome.text is not None:
         action.diff = _diff(target_text or "", outcome.text, resolver.known_values())
-    return action
+    return action, outcome.text
 
 
-def build_plan(bundle: Bundle, registry: Registry, ctx: TargetContext, *,
-               categories: list[str] | None = None, adapters: list[str] | None = None,
-               password: str | None = None, env_file: Path | None = None,
-               on_missing: str = "warn", prompt_fn: Callable[[str], str | None] | None = None,
-               conflict: Conflict = "overwrite", with_diff: bool = False) -> PlanResult:
-    """生成导入计划。全程只读：不创建备份目录、不写任何目标文件。"""
+@dataclass
+class ComputedPlan:
+    """plan 结果 + 每个条目的落盘内容（仅 importer 使用）。"""
+
+    result: PlanResult
+    texts: dict[str, str] = field(default_factory=dict)      # item_id → 落盘文本
+    modes: dict[str, str] = field(default_factory=dict)      # item_id → manifest 里的权限位
+
+
+def compute_plan(bundle: Bundle, registry: Registry, ctx: TargetContext, *,
+                 categories: list[str] | None = None, adapters: list[str] | None = None,
+                 password: str | None = None, env_file: Path | None = None,
+                 on_missing: str = "warn", prompt_fn: Callable[[str], str | None] | None = None,
+                 conflict: Conflict = "overwrite", with_diff: bool = False) -> ComputedPlan:
+    """生成导入计划与落盘内容。全程只读：不创建备份目录、不写任何目标文件。"""
     manifest = bundle.manifest
     vault: dict[str, str] | None = None
     if manifest.mode == "vault":
@@ -184,11 +195,29 @@ def build_plan(bundle: Bundle, registry: Registry, ctx: TargetContext, *,
     plan.manual_items = list(manifest.skipped)
     plan.warnings.append("缺失命令检测基于当前主机 PATH；跨平台 dry-run 时仅作提示")
 
+    computed = ComputedPlan(result=plan)
+    seen_targets: dict[str, str] = {}      # 目标路径 → 首个处理的 item_id
     for item in manifest.items:
         if cats and item.category not in cats:
             continue
         if ids and item.adapter not in ids:
             continue
-        plan.actions.append(_plan_item(bundle, registry, ctx, item, resolver, conflict,
-                                       with_diff, plan))
-    return plan
+        action, text = _plan_item(bundle, registry, ctx, item, resolver, conflict,
+                                  with_diff, plan)
+        if action.target_path and action.target_path in seen_targets:
+            # 多个条目落到同一路径（如 file 型与 dir 型条目重叠）：只保留先处理的那个
+            action.action = "SKIP"
+            action.reason = f"duplicate-target：已由 {seen_targets[action.target_path]} 处理"
+            text = None
+        elif action.target_path and action.action in ("CREATE", "MERGE", "REPLACE"):
+            seen_targets[action.target_path] = item.id
+        plan.actions.append(action)
+        if text is not None:
+            computed.texts[item.id] = text
+            computed.modes[item.id] = item.mode
+    return computed
+
+
+def build_plan(bundle: Bundle, registry: Registry, ctx: TargetContext, **kwargs) -> PlanResult:
+    """只读生成导入计划（不含落盘内容）。"""
+    return compute_plan(bundle, registry, ctx, **kwargs).result
